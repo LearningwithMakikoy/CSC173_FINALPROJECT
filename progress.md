@@ -6,7 +6,7 @@
 ## 📊 Current Status
 | Milestone | Status | Notes |
 |-----------|--------|-------|
-| Dataset Preparation | ⏳ In Progress | Source documentation and license reviewed; non-commercial local research selected; file-level inspection pending |
+| Dataset Preparation | Completed | Source documentation and license reviewed; non-commercial local research selected; file-level inspection pending |
 | Initial Training | ⏳ Not Started | Environment verification and preprocessing required |
 | Baseline Evaluation | ⏳ Not Started | Held-out split pending |
 | Model Fine-tuning | ⏳ Not Started | Validation-based adjustments only if needed |
