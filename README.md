@@ -55,6 +55,18 @@ The contribution is an undergraduate implementation and evaluation of a pose-bas
 - **Independent testing:** Authorized side-view barbell back squat videos, each containing one complete repetition, will be processed separately from the training dataset.
 - **Reuse terms:** This study uses the publicly accessible Squat_Evaluation dataset [1] for non-commercial academic research. The proprietary license [6] permits personal learning and research in a local environment. The original dataset, source code, documentation, and checkpoints will not be redistributed. The classifier will be implemented independently in TensorFlow/Keras. Cloud execution and publication of independently trained weights are not expressly authorized by the license; restricted materials and trained artifacts will remain local.
 
+The primary dataset utilized in this study is obtained from the Squat_Evaluation repository, which provides pre-extracted temporal movement features and validity annotations derived from competitive powerlifting squat recordings. The source documentation reports 372 original barbell squat repetitions, consisting of 247 valid and 125 invalid attempts.
+
+The dataset provides 11 temporal movement features extracted using MediaPipe pose estimation, including bilateral knee and hip angles, shoulder and ankle displacements, knee-angle differences, and landmark visibility scores.
+
+The dataset inspection procedure matches JSON movement sequences with their corresponding CSV annotations using repetition identifiers. Existing augmented samples are excluded from the initial dataset to minimize potential data leakage. The original classification labels are converted into a consistent binary representation, where 0 represents a valid squat and 1 represents an invalid squat.
+
+The dataset inspection also examines class distribution, sequence lengths, missing values, constant features, duplicate sequences, and available recording identifiers. These findings will establish the preprocessing configuration for the proposed LSTM classifier.
+
+The dataset is intended exclusively for non-commercial academic research within the applicable licensing terms. The original dataset, source code, and pretrained checkpoints will not be redistributed through the project repository.
+
+Verified Dataset Statistics: Pending completion of dataset inspection.
+
 *Dataset audit and aggregate class distribution figure pending.*
 
 ### Architecture
