@@ -65,7 +65,13 @@ The dataset inspection also examines class distribution, sequence lengths, missi
 
 The dataset is intended exclusively for non-commercial academic research within the applicable licensing terms. The original dataset, source code, and pretrained checkpoints will not be redistributed through the project repository.
 
-Verified Dataset Statistics: Pending completion of dataset inspection.
+Following initial dataset inspection, 357 of the 372 source-documented barbell squat repetitions were successfully loaded. Of these, 247 were classified as valid and 110 as invalid. Fifteen invalid repetitions were excluded during the initial loading procedure due to unresolved annotation and sequence alignment discrepancies.
+
+The preprocessing procedure subsequently excluded one additional repetition, resulting in a final usable dataset of 356 repetitions. This represents approximately 95.70% of the original source-documented dataset.
+
+Four of the original 11 temporal movement features were excluded due to constant or predominantly zero-valued observations. The remaining seven features were standardized to 64 timesteps through linear temporal interpolation.
+
+The preprocessing pipeline passed all 19 verification checks, covering input dimensions, binary classification labels, finite numerical values, dataset separation, normalization parameters, and saved artifact integrity. These checks establish the technical readiness of the dataset for subsequent LSTM model training, although participant-independent evaluation remains unverified.
 
 *Dataset audit and aggregate class distribution figure pending.*
 
