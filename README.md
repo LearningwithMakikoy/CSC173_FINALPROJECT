@@ -7,9 +7,9 @@
 
 ## Abstract
 
-Manual assessment of barbell back squat execution requires knowledge of exercise mechanics and competition validity criteria. This project develops a proof-of-concept computer vision system for classifying individual barbell back squat repetitions as valid or invalid using human pose estimation and temporal deep learning. The primary dataset is obtained from the Squat_Evaluation repository, which documents 372 original competitive squat repetitions. Dataset inspection successfully loaded 357 labeled repetitions, of which 356 were retained after quality-based preprocessing. Four of the original 11 movement features were excluded because they were constant or predominantly zero-valued. The remaining seven features were standardized to 64 timesteps through linear interpolation and normalized using parameters fitted exclusively on training data. Separate candidate source groups were reserved for held-out testing, and all 19 preprocessing readiness checks passed. The independently prepared TensorFlow/Keras LSTM architecture contains 20,545 trainable parameters by design and uses dropout regularization and training-derived class weights. The proposed video inference pipeline uses MediaPipe Pose and OpenCV to extract compatible features from prerecorded side-view videos. Model training, held-out classification performance, and independent video inference remain to be verified.
+Manual assessment of barbell back squat execution requires familiarity with exercise mechanics and competition validity criteria. This study develops a proof-of-concept system combining human pose estimation and temporal deep learning for binary squat validity classification. Of 372 source-documented competitive barbell squat repetitions from the Squat_Evaluation repository, 357 were successfully loaded and 356 retained after preprocessing. Four unreliable displacement features were removed, leaving seven temporal movement features standardized to 64 timesteps. Source-group separation produced 153 training, 148 validation, and 55 testing repetitions, with normalization fitted exclusively on training data. An independently implemented TensorFlow/Keras Long Short-Term Memory (LSTM) network containing 20,545 trainable parameters was trained with balanced class weights. Training completed after 13 epochs, with epoch 8 selected based on minimum validation loss. On the held-out test set, the LSTM achieved 54.55% accuracy, 0.5667 precision, 0.5862 recall, and 0.5763 F1-score for the invalid class, compared with 47.27% accuracy for the majority-class baseline. The results demonstrate a functioning temporal classification pipeline but limited generalization across source groups. Independent video inference using MediaPipe Pose and OpenCV remains pending, and the classifier is not intended to replace professional coaching or official powerlifting judging.
 
-*Interim abstract through Stage 4; final experimental results and findings will be incorporated after evaluation.*
+*Interim abstract through Stage 5; independent video inference and demonstration results remain pending.*
 
 ## Table of Contents
 - [Introduction](#introduction)
@@ -66,12 +66,14 @@ JSON temporal sequences and CSV annotations were matched using their shared file
 | Loading issue entries | 30 |
 | Additional exclusions during preprocessing | 1 |
 | **Final usable repetitions** | **356** |
+| Final valid repetitions | 246 |
+| Final invalid repetitions | 110 |
 | Retention relative to documented dataset | 95.70% |
 | Temporal frames before preprocessing | 163,286 |
 | Explicit missing feature values before preprocessing | 0 |
 | Exact duplicate sequences identified before preprocessing | 0 |
 
-Fifteen documented invalid repetitions were not successfully loaded because sequence and annotation alignment could not be established. Loading issue entries are diagnostic events, not a count of unique excluded repetitions. One additional repetition was excluded during preprocessing. The final valid/invalid counts must be transcribed from the saved Stage 3 summary; the initial 247/110 counts should not be interpreted as the final class distribution.
+Fifteen documented invalid repetitions were not successfully loaded because sequence and annotation alignment could not be established. Loading issue entries are diagnostic events, not a count of unique excluded repetitions. One additional repetition was excluded during preprocessing. The final dataset contains 246 valid and 110 invalid repetitions (69.10% and 30.90%, respectively), indicating that the additional preprocessing exclusion was a valid repetition.
 
 **Temporal Movement Features**
 
@@ -97,22 +99,20 @@ Each usable sequence was resampled to 64 timesteps through linear interpolation.
 
 **Dataset Splitting and Leakage Prevention**
 
-An approximately 70/15/15 training, validation, and testing split was established using original repetitions only. Candidate Sources 1 and 2 were used for development, while Sources 3 and 5 were reserved exclusively for held-out testing. Available recording metadata (`video_id`) and filename-derived source groups were used as grouping proxies. Training and validation may share broader source groups; individual athlete identities are unavailable.
+The original target was a 70/15/15 training, validation, and testing split. The actual split prioritized separation of the available candidate source groups, resulting in 42.98/41.57/15.45 rather than the target proportions. Source 1 was used for training, Source 2 for validation, and Sources 3 and 5 for held-out testing. Available recording metadata (`video_id`) and filename-derived source groups served as grouping proxies.
 
-| Dataset subset | Candidate source groups | Valid | Invalid | Total |
-|---|---|---:|---:|---:|
-| Training | 1 and 2 | Pending | Pending | Pending |
-| Validation | 1 and 2 | Pending | Pending | Pending |
-| Testing | 3 and 5 | Pending | Pending | Pending |
-| **Total** | | Pending | Pending | **356** |
+| Dataset subset | Candidate source groups | Valid | Invalid | Total | Percentage |
+|---|---|---:|---:|---:|---:|
+| Training | 1 | 110 | 43 | 153 | 42.98% |
+| Validation | 2 | 110 | 38 | 148 | 41.57% |
+| Testing | 3 and 5 | 26 | 29 | 55 | 15.45% |
+| **Total** | | **246** | **110** | **356** | **100.00%** |
 
-*Exact subset counts and percentages are pending transcription from the saved Stage 3 summary.*
-
-The available sample-overlap, recording-group, held-out source-group, and cross-split exact-duplicate checks passed. These checks mitigate leakage under the available identifiers but do not establish participant independence or exclude all near-duplicate sequences. The held-out test set remains reserved for final evaluation.
+The available sample-overlap, recording-group, held-out source-group, and cross-split exact-duplicate checks passed. The final source-group assignments are disjoint across all three subsets, but athlete identities are unavailable; therefore, participant-independent evaluation and the absence of near-duplicate movements cannot be established. The saved split was preserved throughout training and the test set was used for final evaluation, not model selection.
 
 **Feature Normalization and Class Imbalance**
 
-Z-score standardization was performed using `StandardScaler`, fitted exclusively on the training subset. The same fitted parameters were applied to the validation and testing subsets and will be reused during independent video inference. Balanced class weights were calculated from training labels only to address class imbalance. No data augmentation was applied.
+Z-score standardization was performed using `StandardScaler`, fitted exclusively on the training subset. The same fitted parameters were applied to the validation and testing subsets and will be reused during independent video inference. Balanced class weights were calculated from training labels only to address class imbalance: 0.6955 for Valid (0; 110 training samples) and 1.7791 for Invalid (1; 43 training samples). No data augmentation was applied.
 
 The preprocessing pipeline passed all 19 final readiness checks, including input dimensions, binary labels, finite values, dataset separation, and saved artifact integrity. The preprocessing configuration, fitted scaler, processed tensors, and split manifest were saved locally for reproducibility.
 
@@ -133,7 +133,7 @@ The dataset is used for non-commercial academic research within the local person
 
 ### Architecture
 
-The system separates pretrained human pose estimation from an independently developed temporal classifier. Only the LSTM classifier will be trained for this project.
+The system separates pretrained human pose estimation from an independently developed temporal classifier. Only the LSTM classifier was trained for this project; the pretrained pose estimator will be used during Stage 6.
 
 **Model Training Pipeline:** Pre-extracted movement sequences → integrity checks and feature selection → temporal cleaning and resampling → leakage-aware dataset splitting → training-only normalization → LSTM training → validation-based model selection → held-out evaluation.
 
@@ -141,13 +141,13 @@ The system separates pretrained human pose estimation from an independently deve
 
 ![Proposed system architecture](images/architecture.png)
 
-*Figure: Proposed training and video inference pipelines. The preprocessing stage is complete; model training and video inference are pending verification.*
+*Figure: Proposed training and video inference pipelines. Preprocessing, model training, and held-out evaluation are complete; independent video inference is pending.*
 
 **LSTM Classification Model**
 
-The Stage 4 notebook prepares an independent TensorFlow/Keras Sequential model with an input shape of 64 timesteps and seven movement features. An LSTM layer with 64 units learns temporal movement patterns. A dropout layer with a rate of 0.3 provides regularization, followed by a fully connected layer of 32 units with ReLU activation. The output layer consists of one sigmoid neuron producing a score associated with the invalid class. The provisional threshold is 0.5; the score is not assumed to be a calibrated probability.
+The Stage 4 notebook constructs an independent TensorFlow/Keras Sequential model with an input shape of 64 timesteps and seven movement features. An LSTM layer with 64 units learns temporal movement patterns. A dropout layer with a rate of 0.3 provides regularization, followed by a fully connected layer of 32 units with ReLU activation. The output layer consists of one sigmoid neuron producing a score associated with the invalid class. The fixed evaluation threshold is 0.5; the score is not assumed to be a calibrated probability.
 
-| Layer | Output shape | Expected trainable parameters |
+| Layer | Output shape | Trainable parameters |
 |---|---|---:|
 | Input | `(None, 64, 7)` | 0 |
 | LSTM | `(None, 64)` | 18,432 |
@@ -156,7 +156,7 @@ The Stage 4 notebook prepares an independent TensorFlow/Keras Sequential model w
 | Dense (Sigmoid) | `(None, 1)` | 33 |
 | **Total** | | **20,545** |
 
-The parameter count follows from the configured architecture and is subject to confirmation by the actual Stage 4 model summary and forward-pass output (Cell 44). The Stage 4 implementation is prepared; numerical execution results have not yet been supplied.
+The model contains 20,545 trainable parameters, confirmed by the Stage 4 readiness checks and Stage 5 summary. All 10 Stage 4 checks passed, including the forward pass and optimizer configuration.
 
 | Parameter | Value |
 |-----------|-------|
@@ -168,16 +168,17 @@ The parameter count follows from the configured architecture and is subject to c
 | Output Units | 1 (Sigmoid) |
 | Batch Size | 16 |
 | Learning Rate | 0.001 |
-| Epochs | Maximum 50; actual completed epochs pending |
+| Epochs | 50 maximum; 13 completed |
+| Best Epoch | 8 (minimum validation loss) |
 | Optimizer | Adam |
 | Loss Function | Binary cross-entropy |
 | Early Stopping Patience | 5 epochs |
 | Checkpoint Monitor | Validation loss |
 | Random Seed | 42 |
-| Classification Threshold | 0.5 (provisional) |
+| Classification Threshold | 0.5 (fixed for evaluation) |
 | Class Imbalance Treatment | Balanced training class weights |
 
-Training callbacks are configured for validation-loss checkpointing (`ModelCheckpoint`), early stopping with restoration of best weights (`EarlyStopping`), epoch-level logging (`CSVLogger`), and termination on NaN loss (`TerminateOnNaN`). Class weights will be supplied during `model.fit()` rather than evaluation. Model selection will use validation data only.
+Training callbacks included validation-loss checkpointing (`ModelCheckpoint`), early stopping with restoration of best weights (`EarlyStopping`), epoch-level logging (`CSVLogger`), and termination on NaN loss (`TerminateOnNaN`). Class weights were supplied during `model.fit()` rather than evaluation. Model selection used validation data only.
 
 ### Training Code Snippet
 
@@ -205,25 +206,112 @@ model.compile(
 )
 ```
 
-The actual training call, completed epoch count, and selected checkpoint will be documented after Stage 5. Model construction and a forward-pass check do not establish classification performance.
+The following Stage 5 training call uses the existing split and the configured callbacks:
+
+```python
+history = model.fit(
+    X_train,
+    y_train,
+    validation_data=(X_val, y_val),
+    epochs=MAX_EPOCHS,
+    batch_size=BATCH_SIZE,
+    class_weight=class_weights,
+    callbacks=callbacks,
+    shuffle=True,
+    verbose=1
+)
+```
+
+Training completed after 13 epochs. The verified checkpoint from epoch 8, with a minimum validation loss of 0.5381, was saved locally as `models/best_lstm.keras` and used for evaluation.
 
 ## Experiments & Results
 ### Metrics
 
-**Majority-Class Baseline**
+**Training and Validation**
 
-The Stage 4 notebook determines the majority class using the training labels only and applies that fixed prediction to the validation subset. The validation baseline's numerical results are pending transcription from Cell 44. The same training-derived baseline will be compared with the LSTM on the held-out test set in Stage 5.
+Training run `20261210T143232Z_3119ab43` completed 13 of the configured 50 epochs in 17.15 seconds. The minimum validation loss was 0.5381 at epoch 8; training ended five epochs later, consistent with the configured early stopping patience. The best checkpoint was reloaded and verified before held-out evaluation. The following values are from the training history at the selected epoch, not the last epoch.
+
+| Metric | Train | Val |
+|---|---:|---:|
+| Loss | 0.5494 | 0.5381 |
+| Accuracy | 79.74% | 77.70% |
+| Precision (invalid) | 0.7308 | 1.0000 |
+| Recall (invalid) | 0.4419 | 0.1316 |
+| F1-score (invalid) | 0.5507 | 0.2326 |
+| ROC-AUC | 0.8142 | 0.6795 |
+| PR-AUC (Keras) | 0.6931 | 0.5306 |
+
+Training F1 is calculated from the reported training precision and recall; validation F1 is taken from the saved checkpoint evaluation. Training metrics reflect the epoch's training history, including the weighted training objective, whereas validation metrics reflect the separate validation subset.
+
+![Training and Validation Loss and Accuracy](images/loss_accuracy.png)
+
+**Majority-Class Baseline and Validation Evaluation**
+
+The baseline predicts Valid (0) for every repetition because Valid is the majority class in the training subset (110 of 153). The fixed baseline was applied to validation and held-out test data. The following validation results use the selected checkpoint and threshold of 0.5.
+
+| Model | Accuracy | Precision (invalid) | Recall (invalid) | F1 (invalid) | Macro F1 | Balanced accuracy |
+|---|---:|---:|---:|---:|---:|---:|
+| Majority-Class Baseline | 74.32% | 0.0000 | 0.0000 | 0.0000 | 0.4264 | 50.00% |
+| LSTM | 77.70% | 1.0000 | 0.1316 | 0.2326 | 0.5511 | 56.58% |
+
+The validation accuracy improvement over the baseline was 3.38 percentage points. The model predicted only five of 38 invalid validation repetitions as invalid, all correctly, indicating low sensitivity despite perfect invalid-class precision on those five predictions.
 
 **Held-Out Test Evaluation**
 
 | Model | Accuracy | Precision | Recall | F1-Score | Inference Time |
-|-------|----------|-----------|--------|----------|----------------|
-| Majority-Class Baseline | Pending | Pending | Pending | Pending | N/A |
-| **Proposed LSTM** | Pending | Pending | Pending | Pending | Pending |
+|---|---:|---:|---:|---:|---:|
+| Majority-Class Baseline | 47.27% | 0.0000 | 0.0000 | 0.0000 | N/A |
+| **Proposed LSTM** | **54.55%** | **0.5667** | **0.5862** | **0.5763** | 290.64 ms |
 
-Precision, recall, and F1-score in the table refer to the invalid class (positive label 1). Per-class performance, macro-averaged F1-score, balanced accuracy, and the confusion matrix will also be reported. The held-out test set will not be used for hyperparameter selection. Inference timing, if measured, will distinguish model-only prediction from end-to-end video processing.
+Precision, recall, and F1-score in the main comparison table refer to the invalid class (positive label 1). Zero precision for the baseline follows the zero-division convention when no invalid predictions are made. Both models were evaluated on the same 55 held-out repetitions.
 
-Actual model training has not been confirmed. No completed epochs, training curves, final test metrics, or independent video prediction results are available for this report. The following evaluation figures will be included only when generated and verified: `images/loss_accuracy.png` and `images/confusion_matrix.png`.
+| Additional metric | Majority-Class Baseline | LSTM |
+|---|---:|---:|
+| Macro precision | 0.2364 | 0.5433 |
+| Macro recall | 0.5000 | 0.5431 |
+| Macro F1 | 0.3210 | 0.5430 |
+| Balanced accuracy | 50.00% | 54.31% |
+| ROC-AUC | Not reported | 0.6645 |
+| Average precision | Not reported | 0.7872 |
+| Binary cross-entropy loss | Not reported | 0.6077 |
+
+**Per-Class Classification Report**
+
+| Model | Class | Precision | Recall | F1-score | Support |
+|---|---|---:|---:|---:|---:|
+| Baseline | Valid | 0.4727 | 1.0000 | 0.6420 | 26 |
+| Baseline | Invalid | 0.0000 | 0.0000 | 0.0000 | 29 |
+| Baseline | macro avg | 0.2364 | 0.5000 | 0.3210 | 55 |
+| Baseline | weighted avg | 0.2235 | 0.4727 | 0.3035 | 55 |
+| LSTM | Valid | 0.5200 | 0.5000 | 0.5098 | 26 |
+| LSTM | Invalid | 0.5667 | 0.5862 | 0.5763 | 29 |
+| LSTM | macro avg | 0.5433 | 0.5431 | 0.5430 | 55 |
+| LSTM | weighted avg | 0.5446 | 0.5455 | 0.5449 | 55 |
+
+**Confusion Matrix**
+
+| Actual class | Baseline: predicted valid | Baseline: predicted invalid | LSTM: predicted valid | LSTM: predicted invalid |
+|---|---:|---:|---:|---:|
+| Valid (0) | 26 | 0 | 13 | 13 |
+| Invalid (1) | 29 | 0 | 12 | 17 |
+
+Rows represent actual labels and columns represent predicted labels; class order is Valid (0), Invalid (1).
+
+![LSTM Confusion Matrix](images/confusion_matrix.png)
+
+![Baseline and LSTM Confusion Matrix Comparison](images/confusion_matrix_comparison.png)
+
+![Baseline and LSTM Metric Comparison](images/baseline_comparison.png)
+
+The LSTM correctly classified 30 of 55 test repetitions, compared with 26 of 55 for the baseline, an improvement of 7.27 percentage points (four additional correct classifications). It detected 17 of 29 invalid repetitions but missed 12; 13 of 26 valid repetitions were incorrectly classified as invalid. The test balanced accuracy of 54.31% and macro F1 of 0.5430 indicate limited generalization despite improvement over the training-majority baseline. Invalid-class recall on validation was only 13.16% (5 of 38), despite 77.70% overall validation accuracy. The training and validation subsets contain approximately 28.10% and 25.68% invalid repetitions, respectively, compared with 52.73% in the test subset. This difference in class composition and the held-out source groups may contribute to the performance differences, but the experiment does not isolate their effects. The effectiveness of individual regularization or class-weighting choices was not established through an ablation study. The fixed threshold was preserved; test results were not used to tune the model.
+
+**Inference Time**
+
+Model-only latency was measured using one preprocessed validation sequence (batch size 1), with 10 warm-up passes and 50 timed synchronous forward passes. Mean latency was 290.64 ms, median 273.12 ms, and 95th percentile 422.82 ms. TensorFlow 2.22.0 reported no visible GPUs during timing. These measurements exclude video decoding, pose estimation, preprocessing, and model loading; they are not end-to-end video inference times.
+
+**Experimental Artifacts and Verification**
+
+The Stage 5 summary reports all 14/14 checks passed, including unchanged preprocessing and split, finite history and metrics, checkpoint verification, complete confusion matrices, fixed threshold, saved figures, and valid timing. The aggregate figures above were reported saved locally; their availability in GitHub must be checked before submission. Additional reported figures are `images/loss_curve.png` and `images/accuracy_curve.png`. The trained checkpoint and sample-level artifacts remain private. Independent video prediction results are not yet available.
 
 **Implementation Status**
 
@@ -232,8 +320,8 @@ Actual model training has not been confirmed. No completed epochs, training curv
 | Project and Environment Setup | Completed |
 | Dataset Acquisition and Inspection | Completed |
 | Data Preprocessing | Completed — 19/19 readiness checks passed |
-| LSTM Model Development | Implementation prepared; Cell 44 output pending documentation |
-| Model Training and Evaluation | Pending |
+| LSTM Model Development | Completed — 10/10 checks passed |
+| Model Training and Evaluation | Completed — 14/14 checks passed |
 | Human Pose Estimation and Video Inference | Pending |
 | Final Documentation and Submission | In progress |
 
@@ -241,9 +329,9 @@ Actual model training has not been confirmed. No completed epochs, training curv
 *Pending successful inference on authorized independent videos using compatible features. Prediction scores will be described as model outputs, not calibrated probabilities unless calibration is performed. A five-minute demonstration and links to existing authorized files will be added after recording.*
 
 ## Discussion
-- **Strengths:** The preprocessing pipeline establishes a reproducible seven-feature, 64-timestep representation and retains 356 usable repetitions. All 19 readiness checks passed. Training-only normalization, balanced class weights, and held-out source-group separation provide a structured foundation for evaluation. The lightweight LSTM separates temporal classification from pose estimation, although empirical predictive strengths remain pending.
-- **Limitations:** The dataset is small and imbalanced. Fifteen documented invalid repetitions were not loaded, and one additional repetition was excluded during quality filtering. These exclusions may introduce selection bias. Athlete identities and participant diversity are not established, and training and validation share candidate source groups. Available leakage checks do not exclude all participant overlap or near-duplicate movements. The held-out sources may differ in class composition from development data. Removing the four displacement features reduces direct information about bar descent and foot movement, while fixed-length resampling does not preserve absolute repetition duration. Camera angle, occlusion, missing landmarks, differences between competition and gym recordings, and two-dimensional pose estimation may limit video inference. Feature compatibility remains unverified.
-- **Insights:** Feature inspection demonstrated that the bilateral shoulder displacement measurements were predominantly zero-valued and the bilateral ankle displacement measurements were entirely zero-valued. This supports the reduction from 11 to seven input features. The quality and artifact checks demonstrate preprocessing readiness, not predictive performance. The effectiveness of class weighting, dropout, early stopping, and the LSTM architecture will be assessed through training and held-out testing.
+- **Strengths:** The preprocessing pipeline retained 356 usable repetitions and established a reproducible seven-feature, 64-timestep representation. The final split separates all candidate source groups, and normalization and class weighting use training data only. The lightweight LSTM successfully completed training and held-out evaluation, improving accuracy from 47.27% to 54.55% and detecting 17 invalid repetitions that the majority baseline missed. The saved model and preprocessing artifacts provide a technical foundation for independent video inference.
+- **Limitations:** Predictive performance remains modest: the LSTM missed 12 of 29 invalid test repetitions and incorrectly rejected 13 of 26 valid repetitions. Validation invalid-class recall was only 13.16%, and test balanced accuracy was 54.31%. Source-group separation reduced the training subset to 153 repetitions rather than the initially targeted 70% of the dataset. Class proportions differ between development and test subsets, and the small held-out set contains only 55 repetitions. Athlete identities and diversity remain unknown; recording-group separation does not establish participant independence or rule out near duplicates. Fifteen documented invalid repetitions were not loaded and one valid repetition was excluded during preprocessing, potentially introducing selection bias. Removing displacement features limits direct assessment of bar descent and foot movement; temporal resampling removes absolute duration information. Camera angle, occlusion, unreliable landmarks, differences between competition and gym videos, and two-dimensional pose estimation remain limitations. Feature compatibility and end-to-end video inference are not yet verified.
+- **Insights:** The high prevalence of zero-valued displacement features justified reducing the input from 11 to seven features. Validation accuracy alone was misleading given the low invalid-class recall. The held-out ROC-AUC of 0.6645 suggests some ability to rank invalid repetitions above valid repetitions, but the fixed-threshold results do not support reliable standalone assessment. Class weighting, dropout, and early stopping were implemented, but their individual effects cannot be established without controlled comparisons. Model-only timing was measured separately from video inference. Further development should preserve the test split and use validation-only model selection; the current test results should not be used to tune the classifier.
 
 ## Ethical Considerations
 - **Bias:** The training data may not represent all body proportions, lifting styles, camera conditions, or participant groups. Performance beyond the evaluated population cannot be assumed.
@@ -251,9 +339,9 @@ Actual model training has not been confirmed. No completed epochs, training curv
 - **Misuse:** The system is a research proof of concept. Its output is not medical advice, injury prediction, professional coaching, or an official powerlifting ruling.
 
 ## Conclusion
-*Interim conclusion through Stage 4.* This project has established a reproducible preprocessing pipeline for temporal barbell back squat validity classification. Of 372 source-documented repetitions, 356 were retained after dataset loading and quality filtering. Seven movement features were selected and standardized to 64 timesteps, with training-only normalization and balanced class weights. All 19 preprocessing readiness checks passed. An independent lightweight TensorFlow/Keras LSTM architecture and majority-class baseline procedure have been prepared for training and evaluation.
+*Interim conclusion through Stage 5.* This study established a reproducible preprocessing, training, and evaluation pipeline for binary barbell back squat validity classification. Of 372 source-documented repetitions, 356 were retained, with seven movement features standardized to 64 timesteps. An independent TensorFlow/Keras LSTM with 20,545 trainable parameters was trained for 13 epochs, with the best checkpoint selected at epoch 8. The held-out test accuracy was 54.55%, compared with the majority-class baseline of 47.27%. Invalid-class precision, recall, and F1-score were 0.5667, 0.5862, and 0.5763, respectively. All 14 Stage 5 verification checks passed.
 
-The remaining objectives are to verify model development output, train and evaluate the classifier on the reserved test data, reproduce compatible MediaPipe features from independent videos, and generate annotated predictions. No claims regarding classification accuracy or successful video inference can yet be made. Future improvements include larger participant-separated datasets, stronger robustness to camera and landmark variation, and more reliable depth assessment using additional views or three-dimensional measurements.
+The results demonstrate technical feasibility for temporal classification and a modest improvement over the baseline, but do not establish a reliable coaching or judging system. The remaining objective is to reproduce compatible MediaPipe features from authorized independent videos and verify annotated video inference. Future improvements include larger participant-separated datasets, improved robustness to camera perspective and landmark quality, and movement representations that better capture depth, displacement, and timing. Independent video inference and the final demonstration remain pending.
 
 ## Installation
 
@@ -280,7 +368,8 @@ The remaining objectives are to verify model development output, train and evalu
    Do not commit the third-party dataset, source code, or checkpoints.
 4. Open `notebooks/squat_assessment.ipynb` in VS Code or Jupyter and select the local virtual environment kernel. Execute the environment, dataset inspection, and preprocessing sections in order. Google Colab may be used for dependency or synthetic-data checks; actual restricted data processing is intended to remain local.
 5. Run Stage 3 through Cell 36. The preprocessing configuration (`models/preprocessing_config.json`), fitted scaler (`models/scaler.joblib`), processed dataset (`local_outputs/processed_dataset.npz`), and summary (`local_outputs/stage3_summary.json`) are local artifacts. Stage 4 Cells 37–44 reload these files, configure the validation baseline and LSTM, and perform readiness checks without fitting the model.
-6. Stage 5 training and held-out evaluation and Stage 6 video inference instructions will be completed once those notebook sections are executed and verified. Aggregate evaluation figures will be stored in `images/` and authorized demonstrations in `demo/`. Restricted artifacts are not distributed; no trained model download is currently provided.
+6. Execute Stage 5 Cells 45–55 to train and evaluate the LSTM using the saved split. The completed run selected the best validation-loss checkpoint and saved it as `models/best_lstm.keras`; the evaluation summary is stored locally at `local_outputs/stage5_summary.json`. Preserve the existing evaluated run rather than retraining to improve test results. Aggregate figures are reported saved in `images/`.
+7. Stage 6 will load the existing checkpoint, `models/preprocessing_config.json`, and `models/scaler.joblib` for independent video inference. Instructions for actual video processing will be added after verification. Authorized demonstrations will be stored in `demo/`. Restricted artifacts are not distributed; no trained model download is provided.
 
 **requirements.txt (provisional dependencies; exact tested versions pending):**
 ```text
@@ -295,7 +384,7 @@ matplotlib
 joblib
 ```
 
-`joblib` is used for the saved normalization scaler. The dependency list reflects the prepared notebook requirements; exact installed versions and the selected execution device will be recorded from the actual environment output.
+`joblib` is used for the saved normalization scaler. The Stage 5 timing environment reported TensorFlow 2.22.0 and no visible GPUs. Exact versions of the remaining dependencies and the training device are not available in the supplied summary.
 
 ## References
 [1] K. Katsunuma, “Squat_Evaluation,” GitHub repository. [Online]. Available: https://github.com/Kosuke-0305/Squat_Evaluation
